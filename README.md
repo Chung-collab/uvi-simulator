@@ -1,2 +1,9 @@
 # uvi-simulator
 Urban Vibrancy Index Simulator (Yiu et al., 2026)
+Introducing the Urban Vibrancy Index (UVI) Simulator—an ecological framework for public space design.
+Traditional urban planning metrics usually define urban vibrancy of public space, such as a city plaza, by crowd volume. The more foot traffic counted per square meter, the more successful the public space is assumed to be. It is similar to the footfall count in assessing performance of shopping centres.
+However, anyone who has walked through some overcrowded public space, such as New York’s Times Square or Hong Kong's Statue Square on Sunday or holiday morning, knows there is a catch. Millions of people pass through, yet the actual range of human activities taking place is surprisingly narrow: walking, dodging crowds, looking at digital billboards, and commercial shopping. Compare that to a truly vibrant place like Piazza del Campo in Siena, where people's activities are diverse and interacting hormonishly, such as picnicing, busking, reading, dining, playing, exercising, and socialising across many hours of the day.
+This disconnect led us to publish a research paper in PNAS Nexus: Urban vibrancy: An analogy of biodiversity, retail diversity, and activity-based urban diversity measures (Yiu et al., 2026). https://doi.org/10.1093/pnasnexus/pgag130 
+We argued that urban vibrancy is like ecological biodiversity. A healthy natural forest is defined by species richness and balanced abundance—not by an overpopulation of a single insect species. Similarly, a healthy public space requires a rich mix of human activities operating within the space's natural carrying capacity.
+To bring this research out of academic paywalls and into practical design, we built this Beta-version of Interactive Urban Vibrancy Index (UVI) Simulator for public review.
+For queries, please send your email to me at edward.yiu@auckland.ac.nz
