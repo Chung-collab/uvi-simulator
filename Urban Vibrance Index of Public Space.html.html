@@ -1,0 +1,2470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="briefing">
+  <title>Urban Vibrancy Index (UVI) Simulator &amp; Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Briefing style tokens */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+      --input-border: #c8c4b8;
+
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+
+      --font-headline: 'Source Serif 4', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-label: 'Geist Mono', ui-monospace, monospace;
+
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.08em;
+
+      /* 2. Shared semantic & derived tokens */
+      --positive: #2b6e52;
+      --warning: #9a5b00;
+      --focus: #1f4e5f;
+
+      --zone-equil-bg: color-mix(in srgb, var(--data-3) 10%, var(--surface-container-low));
+      --zone-equil-border: color-mix(in srgb, var(--data-3) 45%, var(--outline-variant));
+      --zone-low-bg: color-mix(in srgb, var(--data-1) 9%, var(--surface-container-low));
+      --zone-low-border: color-mix(in srgb, var(--data-1) 40%, var(--outline-variant));
+      --zone-crowd-bg: color-mix(in srgb, var(--data-4) 10%, var(--surface-container-low));
+      --zone-crowd-border: color-mix(in srgb, var(--data-4) 45%, var(--outline-variant));
+      --zone-desol-bg: color-mix(in srgb, var(--data-2) 12%, var(--surface-container-low));
+      --zone-desol-border: color-mix(in srgb, var(--data-2) 45%, var(--outline-variant));
+      --chip-amber-bg: #f5e6c4;
+
+      /* 3. Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* 4. Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* 5. Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1260px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Dossier Header */
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .dossier-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: 0.1875rem 0.55rem;
+      border-radius: var(--badge-radius);
+      display: inline-block;
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .standfirst {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--secondary);
+      margin: var(--space-xs) 0 0 0;
+      max-width: 72ch;
+    }
+    .source-credit {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: var(--space-sm) 0 0 0;
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+      background: var(--surface-container);
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--badge-radius);
+      letter-spacing: 0.05em;
+    }
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    /* Preset Toolbar */
+    .preset-toolbar {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .preset-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .site-name-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      flex: 1 1 260px;
+      max-width: 420px;
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .text-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface-container-low);
+      border: 1px solid var(--input-border);
+      border-radius: var(--rounded);
+      font-weight: 500;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .text-input:hover { border-color: var(--on-surface-variant); }
+    .text-input:focus { border-color: var(--outline); }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0.5rem 1rem;
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--secondary);
+      border-color: var(--secondary);
+    }
+    .btn-secondary {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--input-border);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .btn-sm {
+      min-height: 36px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8125rem;
+    }
+
+    .preset-pills-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--outline-variant);
+    }
+    .preset-btn {
+      min-height: 38px;
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--rounded);
+      border: 1px solid var(--input-border);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .preset-btn:hover {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .preset-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--outline);
+    }
+    .preset-tag-city {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+    .preset-btn.is-active .preset-tag-city {
+      color: var(--on-primary-container);
+    }
+
+    /* Zone Status Banner & KPI Strip */
+    .zone-banner {
+      border: 1px solid var(--outline-variant);
+      border-left: 5px solid var(--data-1);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      background: var(--zone-equil-bg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+    .zone-banner.zone-equilibrium {
+      background: var(--zone-equil-bg);
+      border-color: var(--zone-equil-border);
+      border-left-color: var(--data-3);
+    }
+    .zone-banner.zone-low-diversity {
+      background: var(--zone-low-bg);
+      border-color: var(--zone-low-border);
+      border-left-color: var(--data-1);
+    }
+    .zone-banner.zone-crowded {
+      background: var(--zone-crowd-bg);
+      border-color: var(--zone-crowd-border);
+      border-left-color: var(--data-4);
+    }
+    .zone-banner.zone-desolation {
+      background: var(--zone-desol-bg);
+      border-color: var(--zone-desol-border);
+      border-left-color: var(--data-2);
+    }
+    .zone-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+      margin-bottom: 0.15rem;
+    }
+    .zone-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.35rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .zone-desc {
+      margin: 0.25rem 0 0 0;
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      max-width: 70ch;
+    }
+    .zone-formula-chip {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .kpi-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      border-top: 2px solid var(--outline);
+    }
+    .kpi-card.kpi-highlight {
+      border-top: 3px solid var(--primary-container);
+      background: var(--surface-container-low);
+    }
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: clamp(1.65rem, 1.3rem + 1vw, 2.2rem);
+      line-height: 1.05;
+      font-variant-numeric: lining-nums tabular-nums;
+      color: var(--on-surface);
+    }
+    .kpi-sub {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--secondary);
+    }
+    .kpi-bar-track {
+      height: 5px;
+      background: var(--surface-container-high);
+      border-radius: var(--badge-radius);
+      overflow: hidden;
+      margin-top: var(--space-xs);
+    }
+    .kpi-bar-fill {
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    /* Main Asymmetric Tool Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.25fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .stack-col {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Spatial Controls */
+    .param-grid {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .param-row {
+      display: grid;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .param-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .param-header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .param-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--on-surface);
+    }
+    .param-hint {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      margin-top: 0.1rem;
+    }
+    .param-input-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .num-input {
+      width: 108px;
+      min-height: 38px;
+      padding: 0.3rem 0.5rem;
+      border: 1px solid var(--input-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .num-input:focus { border-color: var(--outline); }
+    .unit-tag {
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      min-width: 48px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: 3px;
+      cursor: pointer;
+      margin: 0.45rem 0 0.2rem 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--secondary);
+      border: 2px solid var(--surface-container-low);
+      box-shadow: 0 0 0 1px var(--outline);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: var(--primary);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--secondary);
+      border: 2px solid var(--surface-container-low);
+      box-shadow: 0 0 0 1px var(--outline);
+      cursor: pointer;
+    }
+
+    /* 13 Activity Sliders */
+    .activity-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .norm-badge {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--chip-amber-bg);
+      color: var(--tertiary);
+      padding: 0.25rem 0.55rem;
+      border-radius: var(--rounded);
+    }
+    .activity-list {
+      display: grid;
+      gap: 0.65rem;
+    }
+    .activity-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem var(--space-sm);
+      align-items: center;
+      padding: 0.4rem 0.5rem;
+      border-radius: var(--rounded);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+    }
+    .activity-item.is-dominant {
+      border-color: var(--secondary);
+      background: var(--surface-container-low);
+    }
+    .activity-label-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
+    }
+    .activity-idx {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+      min-width: 1.3rem;
+    }
+    .activity-name {
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .activity-stats {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .activity-entropy {
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+    }
+    .activity-slider-wrap {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 74px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .activity-num-input {
+      width: 74px;
+      min-height: 32px;
+      padding: 0.2rem 0.4rem;
+      border: 1px solid var(--input-border);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Charts & Phase Diagram */
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.1875rem;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .chart-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0.15rem 0 0 0;
+    }
+    .chart-container {
+      width: 100%;
+      min-height: 440px;
+      position: relative;
+    }
+    .curve-container {
+      width: 100%;
+      min-height: 220px;
+      position: relative;
+    }
+    .svg-chart {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .phase-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-md);
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .swatch-site { background: var(--primary-container); border: 2px solid var(--outline); }
+    .swatch-bench { background: var(--data-1); }
+    .swatch-stress { background: var(--data-4); }
+    .swatch-desol { background: var(--data-2); }
+
+    .point-inspector {
+      margin-top: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Activity Mix Composition Bar */
+    .mix-bars-wrap {
+      display: grid;
+      gap: 0.5rem;
+      margin-top: var(--space-sm);
+    }
+    .mix-row {
+      display: grid;
+      grid-template-columns: 155px minmax(0, 1fr) 52px;
+      gap: var(--space-sm);
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .mix-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+    .mix-track {
+      height: 10px;
+      background: var(--surface-container-high);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .mix-fill {
+      height: 100%;
+      background: var(--data-1);
+      border-radius: 2px;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .mix-row.is-top .mix-fill { background: var(--data-2); }
+    .mix-pct {
+      font-family: var(--font-label);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface-variant);
+    }
+
+    /* Benchmark Comparison Table */
+    .table-scroll {
+      overflow-x: auto;
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+    }
+    table.benchmark-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .benchmark-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: 0.75rem 0.9rem;
+      border-bottom: var(--section-rule);
+      background: var(--surface-container);
+      white-space: nowrap;
+    }
+    .benchmark-table th.num,
+    .benchmark-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .benchmark-table td {
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: middle;
+    }
+    .benchmark-table tr.is-custom-row {
+      background: var(--zone-low-bg);
+      font-weight: 600;
+    }
+    .benchmark-table tbody tr:hover:not(.is-custom-row) {
+      background: var(--background);
+    }
+    .regime-pill {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--badge-radius);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .regime-equil { background: var(--zone-equil-bg); color: var(--positive); border: 1px solid var(--zone-equil-border); }
+    .regime-low { background: var(--zone-low-bg); color: var(--secondary); border: 1px solid var(--zone-low-border); }
+    .regime-crowd { background: var(--zone-crowd-bg); color: var(--data-4); border: 1px solid var(--zone-crowd-border); }
+    .regime-desol { background: var(--zone-desol-bg); color: var(--tertiary); border: 1px solid var(--zone-desol-border); }
+
+    /* Methodology & Peer Review Split */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-lg);
+      border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+    }
+    .aside-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.2rem;
+      margin: 0 0 var(--space-sm) 0;
+    }
+    .formula-block {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      margin: var(--space-sm) 0;
+      color: var(--on-surface);
+      overflow-x: auto;
+    }
+    .ecology-list {
+      margin: var(--space-md) 0 0 0;
+      padding-left: 1.1rem;
+      display: grid;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--on-surface);
+    }
+
+    /* Peer Review Form & Log */
+    .review-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .form-field.full-span {
+      grid-column: 1 / -1;
+    }
+    .select-input, .textarea-input {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      background: var(--surface-container-low);
+      border: 1px solid var(--input-border);
+      border-radius: var(--rounded);
+      font-size: 0.9rem;
+    }
+    .select-input {
+      min-height: 44px;
+      padding-right: 2rem;
+    }
+    .textarea-input {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .form-status {
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      min-height: 1.25rem;
+      color: var(--positive);
+    }
+    .form-status.is-error {
+      color: var(--error);
+    }
+    .review-log {
+      margin-top: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: 1px solid var(--outline-variant);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .review-entry {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .review-entry-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      margin-bottom: 0.35rem;
+    }
+    .review-entry-author {
+      font-weight: 600;
+      color: var(--secondary);
+    }
+    .review-entry-body {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--on-surface);
+    }
+    .review-snapshot {
+      margin-top: 0.4rem;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--tertiary);
+      background: var(--chip-amber-bg);
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: var(--badge-radius);
+    }
+    .empty-state {
+      padding: var(--space-md);
+      background: var(--background);
+      border: 1px dashed var(--input-border);
+      border-radius: var(--rounded);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Toast feedback */
+    .toast-bar {
+      position: fixed;
+      bottom: var(--space-lg);
+      right: var(--space-lg);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      padding: 0.65rem 1rem;
+      border-radius: var(--rounded);
+      border-left: 4px solid var(--primary-container);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+      z-index: 50;
+    }
+    .toast-bar.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 980px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .workspace-grid,
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .kpi-grid,
+      .review-form-grid {
+        grid-template-columns: 1fr;
+      }
+      .mix-row {
+        grid-template-columns: 120px minmax(0, 1fr) 46px;
+      }
+      .chart-container {
+        min-height: 320px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Dossier Masthead -->
+    <header>
+      <div class="dossier-bar">
+        <div class="dossier-bar-left">
+          <span class="dossier-pill">UVI SIMULATOR</span>
+          <span class="dossier-meta">PNAS NEXUS (2026) &middot; ECOLOGICAL ANALOGY MODEL &middot; H&#8242;<sub>ACT</sub> &times; f(L)</span>
+        </div>
+        <span class="dossier-meta" id="persistence-status">READY &middot; STANDALONE MODE</span>
+      </div>
+      <h1 class="title">Urban Vibrancy Index (UVI) Simulator &amp; Calculator</h1>
+      <p class="standfirst">Model public-space vitality by balancing 13-category behavioral activity richness against carrying-capacity density regulation.</p>
+      <p class="source-credit">Methodological baseline: Yiu, E. C. Y., Pacheco, D., Di Clemente, R., &amp; Botta, F. (2026), PNAS Nexus 5, pgag130 (DOI: 10.1093/pnasnexus/pgag130), and comparative plaza telemetry.</p>
+    </header>
+
+    <!-- Preset & Action Bar -->
+    <section class="preset-toolbar" aria-label="Landmark presets and export controls">
+      <div class="preset-top-row">
+        <div class="site-name-field">
+          <label class="field-label" for="input-site-name">Simulated Site / Scenario Name</label>
+          <input type="text" id="input-site-name" class="text-input" value="Statue Square (Sunday)" maxlength="80" oninput="handleSiteNameInput(this.value)">
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-secondary" onclick="applyUniformMix()">Uniform Mix (Max H&#8242;)</button>
+          <button type="button" class="btn btn-secondary" id="btn-reset-preset" onclick="resetActivePreset(this)">Reset to Preset</button>
+          <button type="button" class="btn btn-primary" onclick="exportSimulationCSV()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export Simulation CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="preset-pills-wrap" role="group" aria-label="One-click landmark benchmarks">
+        <span class="field-label" style="margin-right: var(--space-xs);">Landmark Presets:</span>
+        <button type="button" class="preset-btn is-active" data-preset="statue-sunday" onclick="loadPreset('statue-sunday')">Statue Square (Sunday) <span class="preset-tag-city">HK</span></button>
+        <button type="button" class="preset-btn" data-preset="statue-weekday" onclick="loadPreset('statue-weekday')">Statue Square (Weekday) <span class="preset-tag-city">HK</span></button>
+        <button type="button" class="preset-btn" data-preset="piazza-del-campo" onclick="loadPreset('piazza-del-campo')">Piazza del Campo <span class="preset-tag-city">IT</span></button>
+        <button type="button" class="preset-btn" data-preset="west-kowloon" onclick="loadPreset('west-kowloon')">West Kowloon Art Park <span class="preset-tag-city">HK</span></button>
+        <button type="button" class="preset-btn" data-preset="aotea-square" onclick="loadPreset('aotea-square')">Aotea Square <span class="preset-tag-city">NZ</span></button>
+        <button type="button" class="preset-btn" data-preset="trafalgar-square" onclick="loadPreset('trafalgar-square')">Trafalgar Square <span class="preset-tag-city">UK</span></button>
+        <button type="button" class="preset-btn" data-preset="times-square" onclick="loadPreset('times-square')">Times Square <span class="preset-tag-city">US</span></button>
+      </div>
+    </section>
+
+    <!-- Ecological Zone Status Banner -->
+    <section id="zone-banner" class="zone-banner zone-equilibrium" aria-live="polite">
+      <div>
+        <div class="zone-kicker">Ecological Regime Classification</div>
+        <h2 class="zone-title" id="zone-title">Vibrant Equilibrium</h2>
+        <p class="zone-desc" id="zone-desc">High multi-activity coexistence operating within comfortable spatial carrying capacity.</p>
+      </div>
+      <div class="zone-formula-chip" id="zone-formula-readout">UVI = 1.680 &times; 0.510 = 0.857</div>
+    </section>
+
+    <!-- 4 Real-Time KPI Figure Cards -->
+    <section class="kpi-grid" aria-label="Real-time Urban Vibrancy metrics">
+      <article class="figure-card kpi-card kpi-highlight">
+        <div class="kpi-label">Final Adjusted UVI Score</div>
+        <div class="kpi-value" id="kpi-uvi">0.857</div>
+        <div class="kpi-sub" id="kpi-uvi-sub">33.4% of theoretical max (2.565)</div>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" id="bar-uvi" style="width: 33.4%; background: var(--data-2);"></div></div>
+      </article>
+
+      <article class="figure-card kpi-card">
+        <div class="kpi-label">Raw Activity Diversity (H&#8242;<sub>act</sub>)</div>
+        <div class="kpi-value" id="kpi-entropy">1.679</div>
+        <div class="kpi-sub" id="kpi-entropy-sub">Evenness J&#8242; = 0.655 &middot; 6 active classes</div>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" id="bar-entropy" style="width: 65.5%; background: var(--data-1);"></div></div>
+      </article>
+
+      <article class="figure-card kpi-card">
+        <div class="kpi-label">Spatial Load Density (L)</div>
+        <div class="kpi-value" id="kpi-density">3.46</div>
+        <div class="kpi-sub" id="kpi-density-sub">people / m&sup2; / day (L<sub>crit</sub> = 3.50)</div>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" id="bar-density" style="width: 49%; background: var(--data-3);"></div></div>
+      </article>
+
+      <article class="figure-card kpi-card">
+        <div class="kpi-label">Density Penalty Multiplier f(L)</div>
+        <div class="kpi-value" id="kpi-penalty">0.510</div>
+        <div class="kpi-sub" id="kpi-penalty-sub">51.0% vibrancy retained under regulation</div>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" id="bar-penalty" style="width: 51%; background: var(--data-3);"></div></div>
+      </article>
+    </section>
+
+    <!-- Main Interactive Simulator Workspace -->
+    <section class="workspace-grid" aria-label="Simulator controls and visualizations">
+      <!-- Left Column: Inputs -->
+      <div class="stack-col">
+        <!-- Spatial & Carrying Capacity Controls -->
+        <article class="figure-card">
+          <div class="section-head">
+            <div class="section-title-group">
+              <span class="index-num">01</span>
+              <h2 class="section-heading">Spatial &amp; Carrying Capacity</h2>
+            </div>
+            <span class="dossier-meta">L = F<sub>day</sub> / A</span>
+          </div>
+
+          <div class="param-grid">
+            <div class="param-row">
+              <div class="param-header">
+                <div>
+                  <label class="param-title" for="input-area">Effective Open Area (A)</label>
+                  <div class="param-hint">Walkable public space footprint (200 &ndash; 150,000 m&sup2;)</div>
+                </div>
+                <div class="param-input-group">
+                  <input type="number" id="input-area" class="num-input" min="200" max="150000" step="100" value="13000" oninput="syncAreaFromNumber(this.value)">
+                  <span class="unit-tag">m&sup2;</span>
+                </div>
+              </div>
+              <input type="range" id="slider-area" aria-label="Effective Open Area slider" min="0" max="1000" step="1" value="630" oninput="syncAreaFromSlider(this.value)">
+            </div>
+
+            <div class="param-row">
+              <div class="param-header">
+                <div>
+                  <label class="param-title" for="input-flow">Daily Foot-Traffic Flow (F<sub>day</sub>)</label>
+                  <div class="param-hint">Total daily pedestrian &amp; visitor volume (200 &ndash; 300,000)</div>
+                </div>
+                <div class="param-input-group">
+                  <input type="number" id="input-flow" class="num-input" min="200" max="300000" step="100" value="45000" oninput="syncFlowFromNumber(this.value)">
+                  <span class="unit-tag">ppl/day</span>
+                </div>
+              </div>
+              <input type="range" id="slider-flow" aria-label="Daily Foot-Traffic Flow slider" min="0" max="1000" step="1" value="740" oninput="syncFlowFromSlider(this.value)">
+            </div>
+
+            <div class="param-row">
+              <div class="param-header">
+                <div>
+                  <label class="param-title" for="input-lcrit">Critical Density Threshold (L<sub>crit</sub>)</label>
+                  <div class="param-hint">Saturation inflection point where f(L) = 0.50 (default 3.5)</div>
+                </div>
+                <div class="param-input-group">
+                  <input type="number" id="input-lcrit" class="num-input" min="0.5" max="12" step="0.1" value="3.5" oninput="syncLCritFromNumber(this.value)">
+                  <span class="unit-tag">ppl/m&sup2;</span>
+                </div>
+              </div>
+              <input type="range" id="slider-lcrit" aria-label="Critical Density Threshold slider" min="0.5" max="12" step="0.1" value="3.5" oninput="syncLCritFromSlider(this.value)">
+            </div>
+
+            <div class="param-row">
+              <div class="param-header">
+                <div>
+                  <label class="param-title" for="input-k">Regulation Steepness (k)</label>
+                  <div class="param-hint">Sensitivity of logistic density penalty around L<sub>crit</sub></div>
+                </div>
+                <div class="param-input-group">
+                  <input type="number" id="input-k" class="num-input" min="0.2" max="3.0" step="0.1" value="1.0" oninput="syncKFromNumber(this.value)">
+                  <span class="unit-tag">slope</span>
+                </div>
+              </div>
+              <input type="range" id="slider-k" aria-label="Regulation Steepness slider" min="0.2" max="3.0" step="0.1" value="1.0" oninput="syncKFromSlider(this.value)">
+            </div>
+          </div>
+        </article>
+
+        <!-- 13 Urban Activity Sliders -->
+        <article class="figure-card">
+          <div class="activity-card-head">
+            <div class="section-title-group">
+              <span class="index-num">02</span>
+              <h2 class="section-heading">13 Urban Activity Mix (p<sub>1</sub>&ndash;p<sub>13</sub>)</h2>
+            </div>
+            <span class="norm-badge" id="sum-badge">SUM: 100.0% &middot; AUTO-NORMALIZED</span>
+          </div>
+          <p class="param-hint" style="margin: 0 0 var(--space-sm) 0;">Adjust any category slider or percentage box; remaining activities rescale proportionally so total probability always equals 100%.</p>
+          <div id="activity-sliders-container" class="activity-list"></div>
+        </article>
+      </div>
+
+      <!-- Right Column: Interactive Phase Diagram & Analytical Charts -->
+      <div class="stack-col">
+        <!-- 2D Ecological Phase Diagram -->
+        <article class="figure-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">2D Ecological Phase Diagram: Activity Diversity vs. Spatial Load</h2>
+              <p class="chart-sub">Horizontal axis: Log<sub>10</sub> Spatial Load L (people/m&sup2;/day) &middot; Vertical axis: Shannon Entropy H&#8242;<sub>act</sub> (max 2.565)</p>
+            </div>
+            <span class="dossier-pill">INTERACTIVE PLOT</span>
+          </div>
+
+          <div class="chart-container" id="phase-diagram-wrap">
+            <svg id="phase-diagram-svg" class="svg-chart" viewBox="0 0 700 450" role="img" aria-label="Two-dimensional ecological phase diagram plotting spatial load density against activity diversity"></svg>
+          </div>
+
+          <div class="point-inspector" id="point-inspector">
+            <span id="inspector-text">Click any landmark marker on the chart to load its baseline profile, or hover to inspect metrics.</span>
+            <span id="inspector-coords" style="font-weight: 600; color: var(--secondary);">L = 3.46 &middot; H&#8242; = 1.68</span>
+          </div>
+
+          <div class="phase-legend">
+            <span class="legend-item"><span class="legend-swatch swatch-site"></span> Custom Simulated Site</span>
+            <span class="legend-item"><span class="legend-swatch swatch-bench"></span> Landmark Benchmark (Clickable)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-stress"></span> Over-Capacity Threshold (L<sub>crit</sub>)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-desol"></span> Diversity Balance Line (H&#8242; = 1.50)</span>
+          </div>
+        </article>
+
+        <!-- Logistic Density Regulation Curve -->
+        <article class="figure-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Density-Dependent Regulation Curve f(L)</h2>
+              <p class="chart-sub">Logistic penalty f(L) = 1 / (1 + exp(k &middot; (L &minus; L<sub>crit</sub>))) across load densities 0 &ndash; 25 people/m&sup2;/day</p>
+            </div>
+          </div>
+          <div class="curve-container">
+            <svg id="regulation-curve-svg" class="svg-chart" viewBox="0 0 700 225" role="img" aria-label="Logistic density penalty curve"></svg>
+          </div>
+        </article>
+
+        <!-- Dominant Activity Composition Breakdown -->
+        <article class="figure-card">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Active Activity Species Composition</h2>
+              <p class="chart-sub">Top contributors to Shannon Entropy H&#8242;<sub>act</sub> (detects monoculture concentration vs. mutualistic coexistence)</p>
+            </div>
+          </div>
+          <div id="mix-bars-container" class="mix-bars-wrap"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Benchmark Comparison Matrix -->
+    <section aria-label="Empirical Landmark Reference Matrix">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="index-num">03</span>
+          <h2 class="section-heading">Comparative Landmark Matrix</h2>
+        </div>
+        <span class="dossier-meta">DYNAMICALLY RE-COMPUTED UNDER CURRENT L<sub>CRIT</sub> &amp; K</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="benchmark-table">
+          <thead>
+            <tr>
+              <th>Urban Space</th>
+              <th class="num">Area (m&sup2;)</th>
+              <th class="num">Flow (ppl/d)</th>
+              <th class="num">Load L</th>
+              <th class="num">H&#8242;<sub>act</sub></th>
+              <th class="num">f(L)</th>
+              <th class="num">Adj. UVI</th>
+              <th>Ecological Regime</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="benchmark-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Methodology & Public Peer Review -->
+    <section class="bottom-grid" aria-label="Methodology and peer review feedback">
+      <aside class="aside-box">
+        <div class="dossier-bar" style="margin-bottom: var(--space-sm);">
+          <span class="dossier-pill">METHODOLOGY</span>
+          <span class="dossier-meta">ECOLOGICAL ANALOGY</span>
+        </div>
+        <h2 class="aside-title">From Biodiversity to Urban Vibrancy</h2>
+        <p style="margin: 0; font-size: 0.92rem;">Traditional urban metrics rely on static land-use zoning or raw pedestrian headcounts, which misclassify overcrowded commercial corridors (such as Times Square) as maximally vibrant while overlooking fine-grained neighborhood plazas.</p>
+
+        <div class="formula-block">
+          H&#8242;<sub>act</sub> = &minus;&Sigma; p<sub>i</sub> ln(p<sub>i</sub>), &nbsp; i &isin; {1..13}<br>
+          L = F<sub>day</sub> / A, &nbsp; f(L) = [1 + exp(k(L &minus; L<sub>crit</sub>))]<sup>&minus;1</sup><br>
+          UVI = H&#8242;<sub>act</sub> &middot; f(L)
+        </div>
+
+        <ul class="ecology-list">
+          <li><strong>Activity Richness &amp; Evenness (H&#8242;<sub>act</sub>):</strong> Mirrors biological Shannon diversity across 13 behavior-based urban activity classes, capped at ln(13) &approx; 2.565.</li>
+          <li><strong>Carrying Capacity (L<sub>crit</sub>):</strong> Derived from Species-Energy principles; beyond ~3.0&ndash;3.5 people/m&sup2;/day, high-kinetic transit crowds displace static social, dining, and resting activities.</li>
+          <li><strong>Ethical Note:</strong> As emphasized by Yiu et al. (2026), behavioral activity classification from digital mobility or street imagery requires privacy-preserving embeddings and ethnographic validation to avoid excluding unbanked or smartphone-disconnected communities.</li>
+        </ul>
+      </aside>
+
+      <article class="figure-card">
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="index-num">04</span>
+            <h2 class="section-heading">Academic &amp; Policy Peer Review Log</h2>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-export-reviews" onclick="exportReviewsCSV()">Export Reviews CSV</button>
+        </div>
+        <p style="margin: 0 0 var(--space-md) 0; font-size: 0.9rem; color: var(--on-surface-variant);">Submit calibration critiques, local field observations, or carrying-capacity parameter feedback. Each entry automatically records a snapshot of your active simulation metrics.</p>
+
+        <form id="review-form" onsubmit="submitPeerReview(event)" novalidate>
+          <div class="review-form-grid">
+            <div class="form-field">
+              <label class="field-label" for="review-author">Reviewer Name / Affiliation</label>
+              <input type="text" id="review-author" class="text-input" placeholder="e.g., Dr. Lin, Urban Analytics Lab" maxlength="80">
+            </div>
+
+            <div class="form-field">
+              <label class="field-label" for="review-role">Discipline / Perspective</label>
+              <select id="review-role" class="select-input">
+                <option value="Urban Planning &amp; Design">Urban Planning &amp; Design</option>
+                <option value="Real Estate &amp; Retail Economics">Real Estate &amp; Retail Economics</option>
+                <option value="Data Science &amp; AI Sensing">Data Science &amp; AI Sensing</option>
+                <option value="Municipal Policy &amp; Governance">Municipal Policy &amp; Governance</option>
+                <option value="Community / Ethnographic Observer">Community / Ethnographic Observer</option>
+              </select>
+            </div>
+
+            <div class="form-field full-span">
+              <label class="field-label" for="review-assessment">Calibration Verdict on Active Scenario</label>
+              <select id="review-assessment" class="select-input">
+                <option value="Aligned with empirical observation">Aligned with empirical observation</option>
+                <option value="L_crit threshold requires local recalibration">L_crit threshold requires local recalibration</option>
+                <option value="Temporal shift / bimodal regime noted">Temporal shift / bimodal regime noted</option>
+                <option value="Activity taxonomy mapping needs refinement">Activity taxonomy mapping needs refinement</option>
+              </select>
+            </div>
+
+            <div class="form-field full-span">
+              <label class="field-label" for="review-comment">Peer Review Commentary &amp; Field Evidence</label>
+              <textarea id="review-comment" class="textarea-input" placeholder="Provide specific observations on activity coexistence, density crowding, or tenant-mix effects for this site..."></textarea>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-top: var(--space-md);">
+            <span id="review-form-status" class="form-status" role="status" aria-live="polite"></span>
+            <div style="display: flex; gap: var(--space-sm);">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-clear-reviews" onclick="clearReviews(this)">Clear Log</button>
+              <button type="submit" class="btn btn-primary">Record Peer Review</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="review-log" id="review-log-container"></div>
+      </article>
+    </section>
+  </div>
+
+  <div id="toast-bar" class="toast-bar" role="status" aria-live="polite"></div>
+
+  <api-shim></api-shim>
+  <script>
+    const ACTIVITIES = [
+      { id: 1, name: `Home Living`, desc: `Residential routines & domestic adjacency` },
+      { id: 2, name: `Working`, desc: `Remote work, laptop use & informal business` },
+      { id: 3, name: `Exercising & Sports`, desc: `Jogging, cycling, tai chi & fitness` },
+      { id: 4, name: `Shopping`, desc: `Street markets, kiosks & retail browsing` },
+      { id: 5, name: `Eating & Drinking`, desc: `Outdoor dining, cafes, picnics & takeaway` },
+      { id: 6, name: `Networking & Socializing`, desc: `Group conversation, meetups & community ties` },
+      { id: 7, name: `Exhibiting & Performing`, desc: `Busking, street music & art installations` },
+      { id: 8, name: `Playing & Gaming`, desc: `Playgrounds, card games & recreation` },
+      { id: 9, name: `Walking & Wandering`, desc: `Commuting transit, strolling & wayfinding` },
+      { id: 10, name: `Celebrating & Parading`, desc: `Festivals, civic rallies & seasonal events` },
+      { id: 11, name: `Sleeping & Sunbathing`, desc: `Quiet sitting, resting & lawn lounging` },
+      { id: 12, name: `Learning & Training`, desc: `Reading, workshops & heritage tours` },
+      { id: 13, name: `Other`, desc: `Museum spillover, photography & informal services` }
+    ];
+
+    const PRESETS = {
+      'statue-sunday': {
+        key: `statue-sunday`,
+        name: `Statue Square (Sunday)`,
+        city: `Hong Kong`,
+        area: 13000,
+        flow: 45000,
+        probs: [0, 0, 0, 0, 25, 30, 8, 12, 15, 0, 0, 0, 10],
+        note: `Bottom-up habitat reshaping by migrant domestic workers sustains high diversity near capacity.`
+      },
+      'statue-weekday': {
+        key: `statue-weekday`,
+        name: `Statue Square (Weekday)`,
+        city: `Hong Kong`,
+        area: 13000,
+        flow: 15000,
+        probs: [0, 0, 0, 0, 8, 0, 0, 0, 55, 0, 12, 0, 25],
+        note: `Financial-district tenant-mix isolation reduces weekday use to rapid transit and brief photo stops.`
+      },
+      'piazza-del-campo': {
+        key: `piazza-del-campo`,
+        name: `Piazza del Campo`,
+        city: `Siena, Italy`,
+        area: 12000,
+        flow: 16500,
+        probs: [0, 0, 0, 8, 24, 22, 0, 0, 15, 11, 20, 0, 0],
+        note: `Fine-grained ground-floor micro-retail supports balanced temporal relay from dawn to late evening.`
+      },
+      'west-kowloon': {
+        key: `west-kowloon`,
+        name: `West Kowloon Art Park`,
+        city: `Hong Kong`,
+        area: 110000,
+        flow: 25000,
+        probs: [0, 0, 10, 0, 18, 14, 6, 0, 20, 0, 24, 0, 8],
+        note: `11-hectare waterfront lawn and scattered kiosks create resource-abundant micro-habitats.`
+      },
+      'aotea-square': {
+        key: `aotea-square`,
+        name: `Aotea Square`,
+        city: `Auckland, NZ`,
+        area: 4500,
+        flow: 13500,
+        probs: [0, 0, 0, 0, 16, 9, 22, 0, 35, 6, 12, 0, 0],
+        note: `Compact civic-transit hub pairing Te Waihorotiu station flow with theatre spillover and arts programming.`
+      },
+      'trafalgar-square': {
+        key: `trafalgar-square`,
+        name: `Trafalgar Square`,
+        city: `London, UK`,
+        area: 12000,
+        flow: 41096,
+        probs: [0, 0, 0, 0, 10, 10, 0, 0, 38, 15, 0, 0, 27],
+        note: `Strong daytime cultural and civic presence approaching carrying-capacity limits with sparse night retail.`
+      },
+      'times-square': {
+        key: `times-square`,
+        name: `Times Square`,
+        city: `New York, USA`,
+        area: 9736,
+        flow: 221457,
+        probs: [0, 0, 0, 26, 7, 0, 17, 0, 50, 0, 0, 0, 0],
+        note: `Severe overcrowding (22.75 ppl/m2/day) causes competitive exclusion of static everyday neighborhood life.`
+      }
+    };
+
+    const AREA_MIN = 200;
+    const AREA_MAX = 150000;
+    const FLOW_MIN = 200;
+    const FLOW_MAX = 300000;
+    const MAX_ENTROPY = Math.log(13);
+
+    const appState = {
+      siteName: `Statue Square (Sunday)`,
+      activePreset: `statue-sunday`,
+      area: 13000,
+      flow: 45000,
+      lCrit: 3.5,
+      kSteepness: 1.0,
+      probs: [0, 0, 0, 0, 25, 30, 8, 12, 15, 0, 0, 0, 10],
+      reviews: []
+    };
+
+    let toastTimer = null;
+    let persistTimer = null;
+
+    function areaToSlider(area) {
+      const clamped = Math.max(AREA_MIN, Math.min(AREA_MAX, area));
+      const ratio = (Math.log10(clamped) - Math.log10(AREA_MIN)) / (Math.log10(AREA_MAX) - Math.log10(AREA_MIN));
+      return Math.round(ratio * 1000);
+    }
+
+    function sliderToArea(pos) {
+      const ratio = Math.max(0, Math.min(1, Number(pos) / 1000));
+      const val = Math.pow(10, Math.log10(AREA_MIN) + ratio * (Math.log10(AREA_MAX) - Math.log10(AREA_MIN)));
+      return Math.round(val / 50) * 50;
+    }
+
+    function flowToSlider(flow) {
+      const clamped = Math.max(FLOW_MIN, Math.min(FLOW_MAX, flow));
+      const ratio = (Math.log10(clamped) - Math.log10(FLOW_MIN)) / (Math.log10(FLOW_MAX) - Math.log10(FLOW_MIN));
+      return Math.round(ratio * 1000);
+    }
+
+    function sliderToFlow(pos) {
+      const ratio = Math.max(0, Math.min(1, Number(pos) / 1000));
+      const val = Math.pow(10, Math.log10(FLOW_MIN) + ratio * (Math.log10(FLOW_MAX) - Math.log10(FLOW_MIN)));
+      return Math.round(val / 100) * 100;
+    }
+
+    function computeMetrics(area, flow, lCrit, kSteepness, probs) {
+      const safeArea = Math.max(1, Number(area) || 1);
+      const safeFlow = Math.max(0, Number(flow) || 0);
+      const load = safeFlow / safeArea;
+      const penalty = 1 / (1 + Math.exp(kSteepness * (load - lCrit)));
+
+      let total = 0;
+      for (let i = 0; i < probs.length; i++) total += Math.max(0, probs[i]);
+      const normFactor = total > 0 ? 100 / total : 0;
+
+      let entropy = 0;
+      let activeCount = 0;
+      const contributions = [];
+      for (let i = 0; i < probs.length; i++) {
+        const share = total > 0 ? (Math.max(0, probs[i]) * normFactor) / 100 : 1 / 13;
+        if (share > 0.005) activeCount++;
+        const term = share > 0 ? -share * Math.log(share) : 0;
+        entropy += term;
+        contributions.push(term);
+      }
+
+      const evenness = entropy / MAX_ENTROPY;
+      const uvi = entropy * penalty;
+
+      return {
+        load: load,
+        penalty: penalty,
+        entropy: entropy,
+        evenness: evenness,
+        uvi: uvi,
+        activeCount: activeCount,
+        contributions: contributions
+      };
+    }
+
+    function classifyZone(entropy, load, lCrit) {
+      if (entropy < 1.50 && load <= lCrit) {
+        return {
+          name: `Ecological Desolation`,
+          cssClass: `zone-desolation`,
+          pillClass: `regime-desol`,
+          desc: `Low activity diversity (H' < 1.50) despite uncrowded physical capacity. Suggests ground-floor tenant-mix isolation or missing stay amenities.`
+        };
+      }
+      if (entropy < 1.50 && load > lCrit) {
+        return {
+          name: `Crowded Homogenization`,
+          cssClass: `zone-crowded`,
+          pillClass: `regime-crowd`,
+          desc: `Spatial load exceeds L_crit (${lCrit.toFixed(1)}) and diversity drops below 1.50. High-kinetic transit crowds trigger competitive exclusion of static uses.`
+        };
+      }
+      if (entropy >= 1.50 && load < 0.8) {
+        return {
+          name: `Low-Density Diversity`,
+          cssClass: `zone-low-diversity`,
+          pillClass: `regime-low`,
+          desc: `High behavioral richness (H' >= 1.50) across spacious, uncrowded habitats (L < 0.80). Zero crowding friction; ideal for leisure parks and lawns.`
+        };
+      }
+      if (entropy >= 1.50 && load <= lCrit) {
+        return {
+          name: `Vibrant Equilibrium`,
+          cssClass: `zone-equilibrium`,
+          pillClass: `regime-equil`,
+          desc: `Optimal coexistence of diverse daily activities (H' >= 1.50) sustained within carrying capacity (L <= ${lCrit.toFixed(1)}).`
+        };
+      }
+      return {
+        name: `Over-Capacity Diversity Stress`,
+        cssClass: `zone-crowded`,
+        pillClass: `regime-crowd`,
+        desc: `Rich activity mix (H' >= 1.50) persists above L_crit (${lCrit.toFixed(1)}), but density regulation f(L) < 0.50 signals physical saturation risk.`
+      };
+    }
+
+    function buildActivitySliders() {
+      const container = document.getElementById(`activity-sliders-container`);
+      if (!container) return;
+
+      let html = ``;
+      for (let i = 0; i < ACTIVITIES.length; i++) {
+        const act = ACTIVITIES[i];
+        const idxStr = String(act.id).padStart(2, `0`);
+        html += `
+          <div class="activity-item" id="act-row-${i}">
+            <div class="activity-label-wrap">
+              <span class="activity-idx">${idxStr}</span>
+              <label class="activity-name" for="act-num-${i}" title="${act.desc}">${act.name}</label>
+            </div>
+            <div class="activity-stats">
+              <span class="activity-entropy" id="act-ent-${i}">-p ln p: 0.000</span>
+            </div>
+            <div class="activity-slider-wrap">
+              <input type="range" id="act-slider-${i}" aria-label="${act.name} share slider" min="0" max="100" step="0.5" value="${appState.probs[i]}" oninput="syncActivityFromSlider(${i}, this.value)">
+              <input type="number" id="act-num-${i}" class="activity-num-input" min="0" max="100" step="0.5" value="${appState.probs[i].toFixed(1)}" oninput="syncActivityFromNumber(${i}, this.value)">
+            </div>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function redistributeProbs(targetIdx, rawNewVal) {
+      const newVal = Math.max(0, Math.min(100, Number(rawNewVal) || 0));
+      let restCurrent = 0;
+      for (let i = 0; i < appState.probs.length; i++) {
+        if (i !== targetIdx) restCurrent += appState.probs[i];
+      }
+      const restTarget = 100 - newVal;
+      if (restCurrent > 0.0001) {
+        const factor = restTarget / restCurrent;
+        for (let i = 0; i < appState.probs.length; i++) {
+          if (i !== targetIdx) appState.probs[i] = appState.probs[i] * factor;
+        }
+      } else {
+        const equalShare = restTarget / (appState.probs.length - 1);
+        for (let i = 0; i < appState.probs.length; i++) {
+          if (i !== targetIdx) appState.probs[i] = equalShare;
+        }
+      }
+      appState.probs[targetIdx] = newVal;
+    }
+
+    function syncActivityFromSlider(idx, val) {
+      appState.activePreset = `custom`;
+      redistributeProbs(idx, val);
+      updateActivityInputsDOM(idx, `slider`);
+      refreshAll();
+    }
+
+    function syncActivityFromNumber(idx, val) {
+      if (val === ``) return;
+      appState.activePreset = `custom`;
+      redistributeProbs(idx, val);
+      updateActivityInputsDOM(idx, `number`);
+      refreshAll();
+    }
+
+    function updateActivityInputsDOM(activeIdx, sourceType) {
+      for (let i = 0; i < ACTIVITIES.length; i++) {
+        const s = document.getElementById(`act-slider-${i}`);
+        const n = document.getElementById(`act-num-${i}`);
+        if (s && !(sourceType === `slider` && i === activeIdx)) {
+          s.value = appState.probs[i].toFixed(1);
+        }
+        if (n && !(sourceType === `number` && i === activeIdx)) {
+          n.value = appState.probs[i].toFixed(1);
+        }
+      }
+    }
+
+    function syncAreaFromSlider(pos) {
+      appState.activePreset = `custom`;
+      appState.area = sliderToArea(pos);
+      const numEl = document.getElementById(`input-area`);
+      if (numEl) numEl.value = appState.area;
+      refreshAll();
+    }
+
+    function syncAreaFromNumber(val) {
+      const parsed = Number(val);
+      if (!Number.isFinite(parsed) || parsed <= 0) return;
+      appState.activePreset = `custom`;
+      appState.area = Math.max(10, parsed);
+      const sEl = document.getElementById(`slider-area`);
+      if (sEl) sEl.value = areaToSlider(appState.area);
+      refreshAll();
+    }
+
+    function syncFlowFromSlider(pos) {
+      appState.activePreset = `custom`;
+      appState.flow = sliderToFlow(pos);
+      const numEl = document.getElementById(`input-flow`);
+      if (numEl) numEl.value = appState.flow;
+      refreshAll();
+    }
+
+    function syncFlowFromNumber(val) {
+      const parsed = Number(val);
+      if (!Number.isFinite(parsed) || parsed < 0) return;
+      appState.activePreset = `custom`;
+      appState.flow = parsed;
+      const sEl = document.getElementById(`slider-flow`);
+      if (sEl) sEl.value = flowToSlider(appState.flow);
+      refreshAll();
+    }
+
+    function syncLCritFromSlider(val) {
+      appState.lCrit = Math.max(0.5, Math.min(12, Number(val) || 3.5));
+      const numEl = document.getElementById(`input-lcrit`);
+      if (numEl) numEl.value = appState.lCrit.toFixed(1);
+      refreshAll();
+    }
+
+    function syncLCritFromNumber(val) {
+      const parsed = Number(val);
+      if (!Number.isFinite(parsed) || parsed < 0.2) return;
+      appState.lCrit = Math.min(25, parsed);
+      const sEl = document.getElementById(`slider-lcrit`);
+      if (sEl) sEl.value = Math.min(12, appState.lCrit);
+      refreshAll();
+    }
+
+    function syncKFromSlider(val) {
+      appState.kSteepness = Math.max(0.2, Math.min(3.0, Number(val) || 1.0));
+      const numEl = document.getElementById(`input-k`);
+      if (numEl) numEl.value = appState.kSteepness.toFixed(1);
+      refreshAll();
+    }
+
+    function syncKFromNumber(val) {
+      const parsed = Number(val);
+      if (!Number.isFinite(parsed) || parsed < 0.1) return;
+      appState.kSteepness = Math.min(5.0, parsed);
+      const sEl = document.getElementById(`slider-k`);
+      if (sEl) sEl.value = Math.min(3.0, appState.kSteepness);
+      refreshAll();
+    }
+
+    function handleSiteNameInput(val) {
+      appState.siteName = val.trim() ? val : `Custom Urban Plaza`;
+      renderBenchmarkTable();
+      renderPhaseDiagram();
+      schedulePersist();
+    }
+
+    function loadPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+      appState.activePreset = presetKey;
+      appState.siteName = preset.name;
+      appState.area = preset.area;
+      appState.flow = preset.flow;
+      appState.probs = preset.probs.slice();
+
+      syncInputsFromState();
+      refreshAll();
+      showToast(`Loaded benchmark: ${preset.name}`);
+    }
+
+    function applyUniformMix() {
+      appState.activePreset = `custom`;
+      const share = 100 / 13;
+      for (let i = 0; i < 13; i++) appState.probs[i] = share;
+      updateActivityInputsDOM(-1, `preset`);
+      refreshAll();
+      showToast(`Applied uniform 13-activity mix (max H' = 2.565)`);
+    }
+
+    function resetActivePreset(btn) {
+      const targetKey = appState.activePreset !== `custom` && PRESETS[appState.activePreset] ? appState.activePreset : `statue-sunday`;
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Reset`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reset to Preset`;
+          }
+        }, 2600);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reset to Preset`;
+      }
+      appState.lCrit = 3.5;
+      appState.kSteepness = 1.0;
+      loadPreset(targetKey);
+    }
+
+    function syncInputsFromState() {
+      const siteEl = document.getElementById(`input-site-name`);
+      if (siteEl) siteEl.value = appState.siteName;
+
+      const areaNum = document.getElementById(`input-area`);
+      const areaSlider = document.getElementById(`slider-area`);
+      if (areaNum) areaNum.value = appState.area;
+      if (areaSlider) areaSlider.value = areaToSlider(appState.area);
+
+      const flowNum = document.getElementById(`input-flow`);
+      const flowSlider = document.getElementById(`slider-flow`);
+      if (flowNum) flowNum.value = appState.flow;
+      if (flowSlider) flowSlider.value = flowToSlider(appState.flow);
+
+      const lcritNum = document.getElementById(`input-lcrit`);
+      const lcritSlider = document.getElementById(`slider-lcrit`);
+      if (lcritNum) lcritNum.value = appState.lCrit.toFixed(1);
+      if (lcritSlider) lcritSlider.value = Math.min(12, appState.lCrit);
+
+      const kNum = document.getElementById(`input-k`);
+      const kSlider = document.getElementById(`slider-k`);
+      if (kNum) kNum.value = appState.kSteepness.toFixed(1);
+      if (kSlider) kSlider.value = Math.min(3.0, appState.kSteepness);
+
+      updateActivityInputsDOM(-1, `preset`);
+    }
+
+    function updatePresetButtonsUI() {
+      const buttons = document.querySelectorAll(`.preset-btn`);
+      for (let i = 0; i < buttons.length; i++) {
+        const b = buttons[i];
+        if (b.dataset.preset === appState.activePreset) {
+          b.classList.add(`is-active`);
+        } else {
+          b.classList.remove(`is-active`);
+        }
+      }
+    }
+
+    function updateKPIsAndZone(metrics) {
+      const zone = classifyZone(metrics.entropy, metrics.load, appState.lCrit);
+
+      const banner = document.getElementById(`zone-banner`);
+      const zTitle = document.getElementById(`zone-title`);
+      const zDesc = document.getElementById(`zone-desc`);
+      const zFormula = document.getElementById(`zone-formula-readout`);
+
+      if (banner) {
+        banner.className = `zone-banner ${zone.cssClass}`;
+      }
+      if (zTitle) zTitle.textContent = zone.name;
+      if (zDesc) zDesc.textContent = zone.desc;
+      if (zFormula) {
+        zFormula.textContent = `UVI = ${metrics.entropy.toFixed(3)} \u00d7 ${metrics.penalty.toFixed(3)} = ${metrics.uvi.toFixed(3)}`;
+      }
+
+      const uviEl = document.getElementById(`kpi-uvi`);
+      const uviSub = document.getElementById(`kpi-uvi-sub`);
+      const uviBar = document.getElementById(`bar-uvi`);
+      const uviPct = Math.min(100, (metrics.uvi / MAX_ENTROPY) * 100);
+      if (uviEl) uviEl.textContent = metrics.uvi.toFixed(3);
+      if (uviSub) uviSub.textContent = `${uviPct.toFixed(1)}% of theoretical max (2.565)`;
+      if (uviBar) uviBar.style.width = `${uviPct.toFixed(1)}%`;
+
+      const entEl = document.getElementById(`kpi-entropy`);
+      const entSub = document.getElementById(`kpi-entropy-sub`);
+      const entBar = document.getElementById(`bar-entropy`);
+      const entPct = Math.min(100, metrics.evenness * 100);
+      if (entEl) entEl.textContent = metrics.entropy.toFixed(3);
+      if (entSub) entSub.textContent = `Evenness J' = ${metrics.evenness.toFixed(3)} \u00b7 ${metrics.activeCount} active classes`;
+      if (entBar) entBar.style.width = `${entPct.toFixed(1)}%`;
+
+      const denEl = document.getElementById(`kpi-density`);
+      const denSub = document.getElementById(`kpi-density-sub`);
+      const denBar = document.getElementById(`bar-density`);
+      const denPct = Math.min(100, (metrics.load / (appState.lCrit * 2)) * 100);
+      if (denEl) denEl.textContent = metrics.load.toFixed(2);
+      if (denSub) denSub.textContent = `people / m\u00b2 / day (L_crit = ${appState.lCrit.toFixed(1)})`;
+      if (denBar) {
+        denBar.style.width = `${denPct.toFixed(1)}%`;
+        denBar.style.background = metrics.load > appState.lCrit ? `var(--data-4)` : `var(--data-3)`;
+      }
+
+      const penEl = document.getElementById(`kpi-penalty`);
+      const penSub = document.getElementById(`kpi-penalty-sub`);
+      const penBar = document.getElementById(`bar-penalty`);
+      const penPct = metrics.penalty * 100;
+      if (penEl) penEl.textContent = metrics.penalty.toFixed(3);
+      if (penSub) penSub.textContent = `${penPct.toFixed(1)}% vibrancy retained under regulation`;
+      if (penBar) {
+        penBar.style.width = `${penPct.toFixed(1)}%`;
+        penBar.style.background = metrics.penalty < 0.5 ? `var(--data-4)` : `var(--data-3)`;
+      }
+
+      let sumPct = 0;
+      for (let i = 0; i < ACTIVITIES.length; i++) {
+        sumPct += appState.probs[i];
+        const entSpan = document.getElementById(`act-ent-${i}`);
+        const row = document.getElementById(`act-row-${i}`);
+        if (entSpan) entSpan.textContent = `-p ln p: ${metrics.contributions[i].toFixed(3)}`;
+        if (row) {
+          if (appState.probs[i] >= 20) row.classList.add(`is-dominant`);
+          else row.classList.remove(`is-dominant`);
+        }
+      }
+      const sumBadge = document.getElementById(`sum-badge`);
+      if (sumBadge) sumBadge.textContent = `SUM: ${sumPct.toFixed(1)}% \u00b7 AUTO-NORMALIZED`;
+    }
+
+    function renderPhaseDiagram() {
+      const svg = document.getElementById(`phase-diagram-svg`);
+      if (!svg) return;
+
+      const W = 700;
+      const H = 450;
+      const padL = 62;
+      const padR = 28;
+      const padT = 28;
+      const padB = 54;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const minL = 0.1;
+      const maxL = 50;
+      const minH = 0.0;
+      const maxH = 2.65;
+
+      function xScale(load) {
+        const clamped = Math.max(minL, Math.min(maxL, load));
+        const t = (Math.log10(clamped) - Math.log10(minL)) / (Math.log10(maxL) - Math.log10(minL));
+        return padL + t * plotW;
+      }
+
+      function yScale(hVal) {
+        const clamped = Math.max(minH, Math.min(maxH, hVal));
+        const t = (clamped - minH) / (maxH - minH);
+        return padT + plotH - t * plotH;
+      }
+
+      const xCrit = xScale(appState.lCrit);
+      const xLow = xScale(0.8);
+      const yThresh = yScale(1.50);
+      const yMaxTheo = yScale(MAX_ENTROPY);
+
+      let out = ``;
+
+      // Ecological Regime Quadrant Fills
+      out += `<rect x="${padL}" y="${padT}" width="${Math.max(0, xLow - padL)}" height="${yThresh - padT}" fill="var(--zone-low-bg)" opacity="0.75" />`;
+      out += `<rect x="${xLow}" y="${padT}" width="${Math.max(0, xCrit - xLow)}" height="${yThresh - padT}" fill="var(--zone-equil-bg)" opacity="0.8" />`;
+      out += `<rect x="${xCrit}" y="${padT}" width="${Math.max(0, padL + plotW - xCrit)}" height="${yThresh - padT}" fill="var(--zone-crowd-bg)" opacity="0.4" />`;
+      out += `<rect x="${padL}" y="${yThresh}" width="${Math.max(0, xCrit - padL)}" height="${padT + plotH - yThresh}" fill="var(--zone-desol-bg)" opacity="0.55" />`;
+      out += `<rect x="${xCrit}" y="${yThresh}" width="${Math.max(0, padL + plotW - xCrit)}" height="${padT + plotH - yThresh}" fill="var(--zone-crowd-bg)" opacity="0.75" />`;
+
+      // Zone Corner Watermarks
+      out += `<text x="${padL + 8}" y="${padT + 18}" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--secondary)">LOW-DENSITY DIVERSITY</text>`;
+      if (xCrit - xLow > 110) {
+        out += `<text x="${xLow + 8}" y="${padT + 18}" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-3)">VIBRANT EQUILIBRIUM</text>`;
+      }
+      out += `<text x="${padL + 8}" y="${padT + plotH - 12}" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--tertiary)">ECOLOGICAL DESOLATION</text>`;
+      out += `<text x="${padL + plotW - 8}" y="${padT + plotH - 12}" text-anchor="end" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-4)">CROWDED HOMOGENIZATION</text>`;
+
+      // Gridlines (Y-axis)
+      const yTicks = [0, 0.5, 1.0, 1.5, 2.0, 2.5];
+      for (let i = 0; i < yTicks.length; i++) {
+        const val = yTicks[i];
+        const yy = yScale(val);
+        out += `<line x1="${padL}" y1="${yy}" x2="${padL + plotW}" y2="${yy}" stroke="var(--outline-variant)" stroke-dasharray="2 3" stroke-width="1" />`;
+        out += `<text x="${padL - 8}" y="${yy + 4}" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">${val.toFixed(1)}</text>`;
+      }
+
+      // Gridlines (X-axis log ticks)
+      const xTicks = [0.1, 0.2, 0.5, 1, 2, 3.5, 5, 10, 25, 50];
+      for (let i = 0; i < xTicks.length; i++) {
+        const val = xTicks[i];
+        const xx = xScale(val);
+        out += `<line x1="${xx}" y1="${padT}" x2="${xx}" y2="${padT + plotH}" stroke="var(--outline-variant)" stroke-dasharray="2 3" stroke-width="1" />`;
+        out += `<text x="${xx}" y="${padT + plotH + 18}" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">${val}</text>`;
+      }
+
+      // Theoretical Ceiling ln(13)
+      out += `<line x1="${padL}" y1="${yMaxTheo}" x2="${padL + plotW}" y2="${yMaxTheo}" stroke="var(--data-context)" stroke-dasharray="4 4" stroke-width="1" />`;
+      out += `<text x="${padL + plotW - 4}" y="${yMaxTheo - 5}" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Max ln(13) = 2.565</text>`;
+
+      // Diversity Balance Boundary H' = 1.50
+      out += `<line x1="${padL}" y1="${yThresh}" x2="${padL + plotW}" y2="${yThresh}" stroke="var(--data-2)" stroke-dasharray="6 4" stroke-width="1.8" />`;
+      out += `<text x="${padL + plotW - 4}" y="${yThresh - 6}" text-anchor="end" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--tertiary)">H' = 1.50 Balance Threshold</text>`;
+
+      // L = 0.8 subtle boundary above H'=1.50
+      out += `<line x1="${xLow}" y1="${padT}" x2="${xLow}" y2="${yThresh}" stroke="var(--secondary)" stroke-dasharray="3 4" stroke-width="1.2" opacity="0.6" />`;
+
+      // Movable Critical Threshold L_crit
+      out += `<line x1="${xCrit}" y1="${padT}" x2="${xCrit}" y2="${padT + plotH}" stroke="var(--data-4)" stroke-dasharray="6 4" stroke-width="2" />`;
+      out += `<text x="${xCrit + 5}" y="${padT + 34}" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--data-4)">L_crit = ${appState.lCrit.toFixed(1)}</text>`;
+
+      // Plot Axes Frame
+      out += `<line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--outline)" stroke-width="1.5" />`;
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="var(--outline)" stroke-width="1.5" />`;
+
+      // Axis Titles
+      out += `<text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" font-family="var(--font-label)" font-size="11.5" font-weight="600" fill="var(--on-surface)">SPATIAL LOAD DENSITY L (people / m\u00b2 / day, log scale)</text>`;
+      out += `<text transform="rotate(-90 18 ${padT + plotH / 2})" x="18" y="${padT + plotH / 2}" text-anchor="middle" font-family="var(--font-label)" font-size="11.5" font-weight="600" fill="var(--on-surface)">ACTIVITY DIVERSITY H'act</text>`;
+
+      // Benchmark Points with carefully placed non-overlapping direct labels
+      const labelOffsets = {
+        'west-kowloon': { dx: 10, dy: -6, anchor: `start` },
+        'piazza-del-campo': { dx: -10, dy: -10, anchor: `end` },
+        'statue-weekday': { dx: 10, dy: 4, anchor: `start` },
+        'aotea-square': { dx: -12, dy: -8, anchor: `end` },
+        'trafalgar-square': { dx: 10, dy: 14, anchor: `start` },
+        'statue-sunday': { dx: 10, dy: -10, anchor: `start` },
+        'times-square': { dx: -10, dy: -10, anchor: `end` }
+      };
+
+      const presetKeys = Object.keys(PRESETS);
+      for (let i = 0; i < presetKeys.length; i++) {
+        const key = presetKeys[i];
+        const p = PRESETS[key];
+        const m = computeMetrics(p.area, p.flow, appState.lCrit, appState.kSteepness, p.probs);
+        const cx = xScale(m.load);
+        const cy = yScale(m.entropy);
+        const off = labelOffsets[key] || { dx: 8, dy: -8, anchor: `start` };
+        const isCurrentPreset = appState.activePreset === key;
+
+        out += `
+          <g style="cursor: pointer;" tabindex="0" role="button" aria-label="Load ${p.name}: L=${m.load.toFixed(2)}, H'=${m.entropy.toFixed(2)}"
+             onclick="loadPreset('${key}')"
+             onmouseenter="inspectPoint('${p.name}', ${m.load.toFixed(2)}, ${m.entropy.toFixed(3)}, ${m.uvi.toFixed(3)})"
+             onfocus="inspectPoint('${p.name}', ${m.load.toFixed(2)}, ${m.entropy.toFixed(3)}, ${m.uvi.toFixed(3)})">
+            <line x1="${cx}" y1="${cy}" x2="${cx + off.dx * 0.75}" y2="${cy + off.dy * 0.75}" stroke="var(--on-surface-variant)" stroke-width="1" />
+            <circle cx="${cx}" cy="${cy}" r="${isCurrentPreset ? 6 : 5.5}" fill="var(--data-1)" stroke="var(--surface-container-low)" stroke-width="1.5" />
+            <text x="${cx + off.dx}" y="${cy + off.dy}" text-anchor="${off.anchor}" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--on-surface)">${p.name}</text>
+          </g>
+        `;
+      }
+
+      // Plot User's Live Custom Site
+      const userM = computeMetrics(appState.area, appState.flow, appState.lCrit, appState.kSteepness, appState.probs);
+      const ux = xScale(userM.load);
+      const uy = yScale(userM.entropy);
+
+      // Crosshairs to axes
+      out += `<line x1="${ux}" y1="${uy}" x2="${ux}" y2="${padT + plotH}" stroke="var(--data-2)" stroke-dasharray="2 2" stroke-width="1.2" />`;
+      out += `<line x1="${padL}" y1="${uy}" x2="${ux}" y2="${uy}" stroke="var(--data-2)" stroke-dasharray="2 2" stroke-width="1.2" />`;
+
+      // Target marker
+      out += `<circle cx="${ux}" cy="${uy}" r="11" fill="var(--primary-container)" opacity="0.28" />`;
+      out += `<circle cx="${ux}" cy="${uy}" r="6.5" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="2" />`;
+
+      const userLabelDy = uy < padT + 46 ? 24 : -24;
+      const boxX = Math.max(padL + 4, Math.min(padL + plotW - 104, ux - 50));
+      const boxY = uy + userLabelDy - 11;
+      out += `<line x1="${ux}" y1="${uy}" x2="${boxX + 50}" y2="${userLabelDy < 0 ? boxY + 17 : boxY}" stroke="var(--outline)" stroke-width="1" />`;
+      out += `<rect x="${boxX}" y="${boxY}" width="100" height="17" rx="2" fill="var(--primary)" />`;
+      out += `<text x="${boxX + 50}" y="${boxY + 12}" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--primary-container)">ACTIVE SITE</text>`;
+
+      svg.innerHTML = out;
+
+      const coordsEl = document.getElementById(`inspector-coords`);
+      if (coordsEl) {
+        coordsEl.textContent = `L = ${userM.load.toFixed(2)} \u00b7 H' = ${userM.entropy.toFixed(3)} \u00b7 UVI = ${userM.uvi.toFixed(3)}`;
+      }
+    }
+
+    function inspectPoint(name, load, entropy, uvi) {
+      const el = document.getElementById(`inspector-text`);
+      if (el) {
+        el.textContent = `${name} \u2014 Load: ${load} ppl/m\u00b2/d \u00b7 Diversity H': ${entropy} \u00b7 Adjusted UVI: ${uvi} (Click to load)`;
+      }
+    }
+
+    function renderRegulationCurve(metrics) {
+      const svg = document.getElementById(`regulation-curve-svg`);
+      if (!svg) return;
+
+      const W = 700;
+      const H = 225;
+      const padL = 58;
+      const padR = 26;
+      const padT = 22;
+      const padB = 44;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxL = 25;
+
+      function xS(lVal) {
+        return padL + (Math.max(0, Math.min(maxL, lVal)) / maxL) * plotW;
+      }
+      function yS(fVal) {
+        return padT + plotH - Math.max(0, Math.min(1, fVal)) * plotH;
+      }
+
+      let out = ``;
+
+      // Gridlines
+      const yVals = [0, 0.25, 0.5, 0.75, 1.0];
+      for (let i = 0; i < yVals.length; i++) {
+        const yv = yVals[i];
+        const yy = yS(yv);
+        out += `<line x1="${padL}" y1="${yy}" x2="${padL + plotW}" y2="${yy}" stroke="var(--outline-variant)" stroke-dasharray="2 3" stroke-width="1" />`;
+        out += `<text x="${padL - 8}" y="${yy + 4}" text-anchor="end" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface-variant)">${yv.toFixed(2)}</text>`;
+      }
+
+      const xVals = [0, 3.5, 5, 10, 15, 20, 25];
+      for (let i = 0; i < xVals.length; i++) {
+        const xv = xVals[i];
+        const xx = xS(xv);
+        out += `<line x1="${xx}" y1="${padT}" x2="${xx}" y2="${padT + plotH}" stroke="var(--outline-variant)" stroke-dasharray="2 3" stroke-width="1" />`;
+        out += `<text x="${xx}" y="${padT + plotH + 17}" text-anchor="middle" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface-variant)">${xv}</text>`;
+      }
+
+      // Logistic curve path
+      let pathD = ``;
+      const steps = 100;
+      for (let i = 0; i <= steps; i++) {
+        const lVal = (i / steps) * maxL;
+        const fVal = 1 / (1 + Math.exp(appState.kSteepness * (lVal - appState.lCrit)));
+        const px = xS(lVal).toFixed(1);
+        const py = yS(fVal).toFixed(1);
+        pathD += (i === 0 ? `M ` : ` L `) + `${px} ${py}`;
+      }
+      out += `<path d="${pathD}" fill="none" stroke="var(--data-1)" stroke-width="2.6" stroke-linejoin="round" />`;
+
+      // L_crit inflection marker
+      const xCrit = xS(appState.lCrit);
+      const yCrit = yS(0.5);
+      out += `<line x1="${xCrit}" y1="${padT}" x2="${xCrit}" y2="${padT + plotH}" stroke="var(--data-4)" stroke-dasharray="5 3" stroke-width="1.5" />`;
+      out += `<circle cx="${xCrit}" cy="${yCrit}" r="4.5" fill="var(--data-4)" stroke="var(--surface-container-low)" stroke-width="1.5" />`;
+      out += `<text x="${xCrit + 6}" y="${yCrit - 6}" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-4)">L_crit = ${appState.lCrit.toFixed(1)} (f = 0.50)</text>`;
+
+      // Current site marker
+      const clampedLoad = Math.min(maxL, metrics.load);
+      const ux = xS(clampedLoad);
+      const uy = yS(metrics.penalty);
+      out += `<circle cx="${ux}" cy="${uy}" r="6.5" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="2" />`;
+      const siteTag = metrics.load > maxL ? `Site (L=${metrics.load.toFixed(1)}, off-scale)` : `Site f(${metrics.load.toFixed(2)}) = ${metrics.penalty.toFixed(3)}`;
+      const tagAnchor = ux > padL + plotW * 0.62 ? `end` : `start`;
+      const tagDx = tagAnchor === `end` ? -10 : 10;
+      out += `<text x="${ux + tagDx}" y="${uy < padT + 24 ? uy + 16 : uy - 10}" text-anchor="${tagAnchor}" font-family="var(--font-label)" font-size="10.5" font-weight="600" fill="var(--on-surface)">${siteTag}</text>`;
+
+      // Axes
+      out += `<line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="var(--outline)" stroke-width="1.5" />`;
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="var(--outline)" stroke-width="1.5" />`;
+      out += `<text x="${padL + plotW / 2}" y="${H - 6}" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">SPATIAL LOAD DENSITY L (people / m\u00b2 / day)</text>`;
+
+      svg.innerHTML = out;
+    }
+
+    function renderMixBars() {
+      const container = document.getElementById(`mix-bars-container`);
+      if (!container) return;
+
+      const items = [];
+      for (let i = 0; i < ACTIVITIES.length; i++) {
+        if (appState.probs[i] > 0.05) {
+          items.push({ name: ACTIVITIES[i].name, pct: appState.probs[i] });
+        }
+      }
+      items.sort(function (a, b) { return b.pct - a.pct; });
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="empty-state">No active activity shares above 0%. Adjust sliders on the left to populate the mix.</div>`;
+        return;
+      }
+
+      let html = ``;
+      const limit = Math.min(8, items.length);
+      for (let i = 0; i < limit; i++) {
+        const it = items[i];
+        const isTop = i === 0 && it.pct >= 30;
+        html += `
+          <div class="mix-row ${isTop ? `is-top` : ``}">
+            <span class="mix-name" title="${it.name}">${it.name}</span>
+            <div class="mix-track"><div class="mix-fill" style="width: ${Math.min(100, it.pct).toFixed(1)}%;"></div></div>
+            <span class="mix-pct">${it.pct.toFixed(1)}%</span>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function renderBenchmarkTable() {
+      const tbody = document.getElementById(`benchmark-tbody`);
+      if (!tbody) return;
+
+      const userM = computeMetrics(appState.area, appState.flow, appState.lCrit, appState.kSteepness, appState.probs);
+      const userZone = classifyZone(userM.entropy, userM.load, appState.lCrit);
+
+      let html = `
+        <tr class="is-custom-row">
+          <td>${escapeHtml(appState.siteName)} <span class="dossier-pill" style="margin-left: 0.35rem;">ACTIVE</span></td>
+          <td class="num">${Math.round(appState.area).toLocaleString()}</td>
+          <td class="num">${Math.round(appState.flow).toLocaleString()}</td>
+          <td class="num">${userM.load.toFixed(2)}</td>
+          <td class="num">${userM.entropy.toFixed(3)}</td>
+          <td class="num">${userM.penalty.toFixed(3)}</td>
+          <td class="num">${userM.uvi.toFixed(3)}</td>
+          <td><span class="regime-pill ${userZone.pillClass}">${userZone.name}</span></td>
+          <td><span class="dossier-meta">LIVE</span></td>
+        </tr>
+      `;
+
+      const keys = Object.keys(PRESETS);
+      for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        const p = PRESETS[key];
+        const m = computeMetrics(p.area, p.flow, appState.lCrit, appState.kSteepness, p.probs);
+        const z = classifyZone(m.entropy, m.load, appState.lCrit);
+        html += `
+          <tr>
+            <td><strong>${p.name}</strong><div style="font-size: 0.75rem; color: var(--on-surface-variant);">${p.city}</div></td>
+            <td class="num">${p.area.toLocaleString()}</td>
+            <td class="num">${p.flow.toLocaleString()}</td>
+            <td class="num">${m.load.toFixed(2)}</td>
+            <td class="num">${m.entropy.toFixed(3)}</td>
+            <td class="num">${m.penalty.toFixed(3)}</td>
+            <td class="num">${m.uvi.toFixed(3)}</td>
+            <td><span class="regime-pill ${z.pillClass}">${z.name}</span></td>
+            <td><button type="button" class="btn btn-secondary btn-sm" onclick="loadPreset('${key}')">Load</button></td>
+          </tr>
+        `;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function refreshAll() {
+      const metrics = computeMetrics(appState.area, appState.flow, appState.lCrit, appState.kSteepness, appState.probs);
+      updatePresetButtonsUI();
+      updateKPIsAndZone(metrics);
+      renderPhaseDiagram();
+      renderRegulationCurve(metrics);
+      renderMixBars();
+      renderBenchmarkTable();
+      schedulePersist();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`)
+        .replace(/'/g, `&#39;`);
+    }
+
+    function csvEscape(val) {
+      const s = String(val);
+      if (s.indexOf(`,`) >= 0 || s.indexOf(`"`) >= 0 || s.indexOf(`\n`) >= 0) {
+        return `"` + s.replace(/"/g, `""`) + `"`;
+      }
+      return s;
+    }
+
+    function triggerDownload(content, filename, mimeType) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: mimeType,
+          encoding: `UTF-8`,
+          filename: filename
+        });
+        return;
+      }
+      const blob = new Blob([content], { type: mimeType + `;charset=utf-8;` });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement(`a`);
+      link.setAttribute(`href`, url);
+      link.setAttribute(`download`, filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSimulationCSV() {
+      const metrics = computeMetrics(appState.area, appState.flow, appState.lCrit, appState.kSteepness, appState.probs);
+      const zone = classifyZone(metrics.entropy, metrics.load, appState.lCrit);
+      const timestamp = new Date().toISOString();
+
+      const headers = [
+        `Site_Name`, `Timestamp_UTC`, `Area_m2`, `Flow_ppl_day`, `Load_Density_L`,
+        `L_crit`, `Steepness_k`, `Entropy_H_act`, `Evenness_J`, `Penalty_f_L`, `Adjusted_UVI`, `Ecological_Regime`
+      ];
+      for (let i = 0; i < ACTIVITIES.length; i++) {
+        headers.push(`P${ACTIVITIES[i].id}_${ACTIVITIES[i].name.replace(/[^A-Za-z0-9]+/g, `_`)}_pct`);
+      }
+
+      const row = [
+        appState.siteName, timestamp, appState.area, appState.flow, metrics.load.toFixed(4),
+        appState.lCrit.toFixed(2), appState.kSteepness.toFixed(2), metrics.entropy.toFixed(4),
+        metrics.evenness.toFixed(4), metrics.penalty.toFixed(4), metrics.uvi.toFixed(4), zone.name
+      ];
+      for (let i = 0; i < ACTIVITIES.length; i++) {
+        row.push(appState.probs[i].toFixed(2));
+      }
+
+      const csv = headers.map(csvEscape).join(`,`) + `\n` + row.map(csvEscape).join(`,`) + `\n`;
+      const slug = appState.siteName.toLowerCase().replace(/[^a-z0-9]+/g, `-`).replace(/^-|-$/g, ``) || `uvi-simulation`;
+      triggerDownload(csv, `${slug}-uvi-simulation.csv`, `text/csv`);
+      showToast(`Exported simulation CSV (${slug}-uvi-simulation.csv)`);
+    }
+
+    function submitPeerReview(event) {
+      event.preventDefault();
+      const authorEl = document.getElementById(`review-author`);
+      const roleEl = document.getElementById(`review-role`);
+      const assessEl = document.getElementById(`review-assessment`);
+      const commentEl = document.getElementById(`review-comment`);
+      const statusEl = document.getElementById(`review-form-status`);
+
+      if (!commentEl || !statusEl) return;
+      const comment = commentEl.value.trim();
+      if (comment.length < 12) {
+        statusEl.className = `form-status is-error`;
+        statusEl.textContent = `Please enter at least 12 characters of peer-review commentary before recording.`;
+        commentEl.focus();
+        return;
+      }
+
+      const author = authorEl && authorEl.value.trim() ? authorEl.value.trim() : `Anonymous Reviewer`;
+      const role = roleEl ? roleEl.value : `Urban Planning & Design`;
+      const assessment = assessEl ? assessEl.value : `Aligned with empirical observation`;
+      const metrics = computeMetrics(appState.area, appState.flow, appState.lCrit, appState.kSteepness, appState.probs);
+      const zone = classifyZone(metrics.entropy, metrics.load, appState.lCrit);
+
+      const entry = {
+        id: Date.now(),
+        timestamp: new Date().toISOString().slice(0, 16).replace(`T`, ` `) + ` UTC`,
+        author: author,
+        role: role,
+        assessment: assessment,
+        comment: comment,
+        snapshot: {
+          siteName: appState.siteName,
+          uvi: Number(metrics.uvi.toFixed(3)),
+          entropy: Number(metrics.entropy.toFixed(3)),
+          load: Number(metrics.load.toFixed(2)),
+          zone: zone.name
+        }
+      };
+
+      appState.reviews.unshift(entry);
+      if (appState.reviews.length > 50) appState.reviews.length = 50;
+
+      commentEl.value = ``;
+      statusEl.className = `form-status`;
+      statusEl.textContent = `Peer review recorded with active scenario snapshot.`;
+      renderReviews();
+      schedulePersist();
+    }
+
+    function renderReviews() {
+      const container = document.getElementById(`review-log-container`);
+      if (!container) return;
+
+      if (!appState.reviews || appState.reviews.length === 0) {
+        container.innerHTML = `<div class="empty-state">No peer-review entries recorded yet. Submit observations above to attach empirical calibration notes to your active site parameters.</div>`;
+        return;
+      }
+
+      let html = ``;
+      for (let i = 0; i < appState.reviews.length; i++) {
+        const r = appState.reviews[i];
+        html += `
+          <div class="review-entry">
+            <div class="review-entry-head">
+              <span><span class="review-entry-author">${escapeHtml(r.author)}</span> &middot; ${escapeHtml(r.role)} &middot; <em>${escapeHtml(r.assessment)}</em></span>
+              <span>${escapeHtml(r.timestamp)}</span>
+            </div>
+            <p class="review-entry-body">${escapeHtml(r.comment)}</p>
+            <div class="review-snapshot">${escapeHtml(r.snapshot.siteName)}: UVI ${r.snapshot.uvi.toFixed(3)} &middot; H' ${r.snapshot.entropy.toFixed(3)} &middot; L ${r.snapshot.load.toFixed(2)} &middot; ${escapeHtml(r.snapshot.zone)}</div>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function clearReviews(btn) {
+      if (!appState.reviews || appState.reviews.length === 0) {
+        showToast(`Review log is already empty.`);
+        return;
+      }
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Clear (${appState.reviews.length})`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Clear Log`;
+          }
+        }, 3000);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Clear Log`;
+      }
+      appState.reviews = [];
+      renderReviews();
+      schedulePersist();
+      showToast(`Cleared peer-review log.`);
+    }
+
+    function exportReviewsCSV() {
+      if (!appState.reviews || appState.reviews.length === 0) {
+        const statusEl = document.getElementById(`review-form-status`);
+        if (statusEl) {
+          statusEl.className = `form-status is-error`;
+          statusEl.textContent = `No peer reviews to export yet. Record at least one review first.`;
+        }
+        return;
+      }
+      const headers = [`Timestamp_UTC`, `Author`, `Role`, `Verdict`, `Site_Name`, `UVI`, `H_act`, `Load_L`, `Ecological_Zone`, `Commentary`];
+      const lines = [headers.map(csvEscape).join(`,`)];
+      for (let i = 0; i < appState.reviews.length; i++) {
+        const r = appState.reviews[i];
+        lines.push([
+          r.timestamp, r.author, r.role, r.assessment, r.snapshot.siteName,
+          r.snapshot.uvi, r.snapshot.entropy, r.snapshot.load, r.snapshot.zone, r.comment
+        ].map(csvEscape).join(`,`));
+      }
+      triggerDownload(lines.join(`\n`) + `\n`, `uvi-peer-reviews.csv`, `text/csv`);
+      showToast(`Exported ${appState.reviews.length} peer-review entries.`);
+    }
+
+    function showToast(msg) {
+      const bar = document.getElementById(`toast-bar`);
+      if (!bar) return;
+      bar.textContent = msg;
+      bar.classList.add(`is-visible`);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        bar.classList.remove(`is-visible`);
+      }, 2800);
+    }
+
+    function schedulePersist() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      if (persistTimer) clearTimeout(persistTimer);
+      persistTimer = setTimeout(function () {
+        window.notebookAppApi.setAppState({
+          siteName: appState.siteName,
+          activePreset: appState.activePreset,
+          area: appState.area,
+          flow: appState.flow,
+          lCrit: appState.lCrit,
+          kSteepness: appState.kSteepness,
+          probs: appState.probs,
+          reviews: appState.reviews
+        }).catch(function () {});
+      }, 250);
+    }
+
+    async function initApp() {
+      buildActivitySliders();
+
+      const statusMeta = document.getElementById(`persistence-status`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        if (statusMeta) statusMeta.textContent = `SYNCED \u00b7 STATE PERSISTENCE ACTIVE`;
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (typeof saved.siteName === `string`) appState.siteName = saved.siteName;
+            if (typeof saved.activePreset === `string`) appState.activePreset = saved.activePreset;
+            if (Number.isFinite(saved.area)) appState.area = saved.area;
+            if (Number.isFinite(saved.flow)) appState.flow = saved.flow;
+            if (Number.isFinite(saved.lCrit)) appState.lCrit = saved.lCrit;
+            if (Number.isFinite(saved.kSteepness)) appState.kSteepness = saved.kSteepness;
+            if (Array.isArray(saved.probs) && saved.probs.length === 13) appState.probs = saved.probs;
+            if (Array.isArray(saved.reviews)) appState.reviews = saved.reviews;
+          }
+        } catch (e) {
+          // Proceed with default benchmark state
+        }
+      }
+
+      syncInputsFromState();
+      refreshAll();
+      renderReviews();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
